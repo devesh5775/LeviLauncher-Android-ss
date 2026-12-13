@@ -378,7 +378,7 @@ final class PojavControlOverlay extends ViewGroup {
             if (virtualMouse && menu && getWidth() > 0) sendCursorPosition();
         }
         for (RuntimeButton button : buttons) {
-            boolean specialToggle = button.data.keycodes[0] == ControlData.SPECIALBTN_TOGGLECTRL;
+            boolean specialToggle = button.data.hasKeycode(ControlData.SPECIALBTN_TOGGLECTRL);
             boolean visible = specialToggle || (controlsVisible && button.isVisibleForMode(menu));
             DrawerPlacement placement = drawerPlacements.get(button);
             if (placement != null) visible &= placement.runtime.open;
@@ -532,7 +532,7 @@ final class PojavControlOverlay extends ViewGroup {
             setTextSize(13);
             setPadding(4, 4, 4, 4);
             setClickable(true);
-            virtualMouseButton = data.primaryKeycode() == ControlData.SPECIALBTN_VIRTUALMOUSE;
+            virtualMouseButton = data.hasKeycode(ControlData.SPECIALBTN_VIRTUALMOUSE);
             applyStyle();
         }
 
@@ -659,11 +659,18 @@ final class PojavControlOverlay extends ViewGroup {
         }
 
         private void send(boolean down) {
-            int code = data.primaryKeycode();
-            if (code < 0) specialHandler.handle(code, down);
-            else if (code != KeyMapper.GLFW_KEY_UNKNOWN) {
-                int bedrockCode = KeyMapper.toBedrock(code);
-                if (bedrockCode != KeyMapper.GLFW_KEY_UNKNOWN) host.pojavSendKey(bedrockCode, down);
+            int[] codes = data.keycodes;
+            if (codes == null) return;
+            // Press in slot order, release in reverse so modifiers (Shift/Ctrl) are released last.
+            for (int i = 0; i < codes.length; i++) {
+                int code = codes[down ? i : codes.length - 1 - i];
+                if (code == KeyMapper.GLFW_KEY_UNKNOWN) continue;
+                if (code < 0) {
+                    specialHandler.handle(code, down);
+                } else {
+                    int bedrockCode = KeyMapper.toBedrock(code);
+                    if (bedrockCode != KeyMapper.GLFW_KEY_UNKNOWN) host.pojavSendKey(bedrockCode, down);
+                }
             }
         }
 

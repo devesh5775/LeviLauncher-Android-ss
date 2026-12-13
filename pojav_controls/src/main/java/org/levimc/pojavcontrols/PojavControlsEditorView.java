@@ -266,15 +266,19 @@ final class PojavControlsEditorView extends FrameLayout {
         form.setPadding(padding, padding, padding, padding);
 
         EditText name = field(form, R.string.pojav_controls_name, target.data.name);
-        Button mapping = new Button(activity);
-        mapping.setText(mappingText(target.data.keycodes));
-        mapping.setAllCaps(false);
-        int[] selectedCodes = Arrays.copyOf(target.data.keycodes, 1);
+        int[] selectedCodes = Arrays.copyOf(target.data.keycodes, ControlData.MAX_KEYCODES);
         if (target.type == ControlEditorCanvas.EditorTarget.BUTTON ||
                 target.type == ControlEditorCanvas.EditorTarget.DRAWER_BUTTON) {
             addLabel(form, R.string.pojav_controls_mapping);
-            form.addView(mapping);
-            mapping.setOnClickListener(view -> showMappingDialog(selectedCodes, mapping));
+            for (int slot = 0; slot < ControlData.MAX_KEYCODES; slot++) {
+                Button slotButton = new Button(activity);
+                slotButton.setAllCaps(false);
+                slotButton.setText(mappingText(selectedCodes[slot]));
+                final int slotIndex = slot;
+                slotButton.setOnClickListener(view ->
+                        showMappingDialog(selectedCodes, slotIndex, slotButton));
+                form.addView(slotButton);
+            }
         }
 
         EditText x = field(form, R.string.pojav_controls_position_x, target.data.dynamicX);
@@ -343,7 +347,7 @@ final class PojavControlsEditorView extends FrameLayout {
                 .setView(scroll)
                 .setPositiveButton(android.R.string.ok, (ignored, which) -> {
                     target.data.name = name.getText().toString().trim();
-                    target.data.keycodes = Arrays.copyOf(selectedCodes, 1);
+                    target.data.keycodes = Arrays.copyOf(selectedCodes, ControlData.MAX_KEYCODES);
                     target.data.dynamicX = x.getText().toString().trim();
                     target.data.dynamicY = y.getText().toString().trim();
                     target.data.width = number(width, target.data.width);
@@ -382,29 +386,27 @@ final class PojavControlsEditorView extends FrameLayout {
         dialog.show();
     }
 
-    private void showMappingDialog(int[] selectedCodes, Button mapping) {
+    private void showMappingDialog(int[] selectedCodes, int slot, Button slotButton) {
         List<KeyMapper.Entry> entries = KeyMapper.entries();
         String[] names = new String[entries.size()];
         int selected = 0;
         for (int i = 0; i < entries.size(); i++) {
             names[i] = entries.get(i).name;
-            if (selectedCodes.length > 0 && selectedCodes[0] == entries.get(i).glfwCode) selected = i;
+            if (selectedCodes[slot] == entries.get(i).glfwCode) selected = i;
         }
         int[] selectedIndex = new int[]{selected};
         new AlertDialog.Builder(activity)
                 .setTitle(R.string.pojav_controls_mapping)
                 .setSingleChoiceItems(names, selected, (dialog, which) -> selectedIndex[0] = which)
                 .setPositiveButton(android.R.string.ok, (dialog, which) -> {
-                    selectedCodes[0] = entries.get(selectedIndex[0]).glfwCode;
-                    mapping.setText(mappingText(selectedCodes));
+                    selectedCodes[slot] = entries.get(selectedIndex[0]).glfwCode;
+                    slotButton.setText(mappingText(selectedCodes[slot]));
                 })
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();
     }
 
-    private String mappingText(int[] keycodes) {
-        int code = keycodes == null || keycodes.length == 0
-                ? KeyMapper.GLFW_KEY_UNKNOWN : keycodes[0];
+    private String mappingText(int code) {
         return code == KeyMapper.GLFW_KEY_UNKNOWN
                 ? activity.getString(R.string.pojav_controls_mapping) : KeyMapper.nameOf(code);
     }

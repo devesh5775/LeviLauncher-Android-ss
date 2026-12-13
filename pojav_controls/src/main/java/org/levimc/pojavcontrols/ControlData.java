@@ -15,6 +15,7 @@ public class ControlData {
     public static final int SPECIALBTN_SCROLLUP = -7;
     public static final int SPECIALBTN_SCROLLDOWN = -8;
     public static final int SPECIALBTN_MENU = -9;
+    public static final int MAX_KEYCODES = 4;
 
     public transient boolean isHideable;
     public String dynamicX;
@@ -89,21 +90,29 @@ public class ControlData {
     }
 
     private static int[] inflateKeycodes(int[] source) {
-        int[] result = new int[]{KeyMapper.GLFW_KEY_UNKNOWN};
+        int[] result = new int[MAX_KEYCODES];
         if (source != null) {
-            for (int code : source) {
-                if (code != KeyMapper.GLFW_KEY_UNKNOWN) {
-                    result[0] = code;
-                    break;
-                }
-            }
+            System.arraycopy(source, 0, result, 0, Math.min(source.length, MAX_KEYCODES));
         }
         return result;
     }
 
     public int primaryKeycode() {
-        return keycodes == null || keycodes.length == 0
-                ? KeyMapper.GLFW_KEY_UNKNOWN : keycodes[0];
+        if (keycodes != null) {
+            for (int code : keycodes) {
+                if (code != KeyMapper.GLFW_KEY_UNKNOWN) return code;
+            }
+        }
+        return KeyMapper.GLFW_KEY_UNKNOWN;
+    }
+
+    public boolean hasKeycode(int wanted) {
+        if (keycodes != null) {
+            for (int code : keycodes) {
+                if (code == wanted) return true;
+            }
+        }
+        return false;
     }
 
     @Override
